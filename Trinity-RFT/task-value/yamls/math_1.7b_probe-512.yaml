@@ -1,0 +1,72 @@
+project: "probe-512"
+name: "run-1"
+checkpoint_root_dir: "./checkpoints/qwen3-1.7b-run-dapo-probe"
+algorithm:
+  algorithm_type: grpo
+  repeat_times: 16
+  optimizer:
+    lr: 1e-6
+model:
+  model_path: "models/base_models/Qwen/Qwen3-1.7B"
+  max_prompt_tokens: 8192
+  max_response_tokens: 8192
+cluster:
+  node_num: 1
+  gpu_per_node: 8
+buffer:
+  total_epochs: 20
+  batch_size: 64
+  explorer_input:
+    taskset:
+      name: probe-512
+      storage_type: file
+      path: './data/math/train/train_probe_512'
+      split: 'train'
+      format:
+        prompt_key: 'problem'
+        response_key: 'solution'
+      rollout_args:
+        temperature: 1.0
+      task_selector:
+        selector_type: sequential
+    eval_tasksets:
+    - name: "aime25"
+      path: "./data/math/eval/hf/aime25"
+      split: "validation" 
+      format:
+        prompt_key: 'question'
+        response_key: 'answer'
+      rollout_args:
+        temperature: 1.0
+    default_workflow_type: 'math_boxed_workflow'
+
+  trainer_input:
+    experience_buffer:
+      storage_type: queue
+explorer:
+  eval_interval: 16
+  runner_per_model: 16
+  rollout_model:
+    engine_num: 4
+    tensor_parallel_size: 1
+    enable_thinking: false
+    enable_prefix_caching: false
+    enforce_eager: false
+    gpu_memory_utilization: 0.9
+    dtype: bfloat16
+    seed: 42
+synchronizer:
+  sync_method: 'nccl'
+  sync_style: dynamic_by_explorer
+  sync_interval: 4
+  sync_timeout: 1200
+trainer:
+  trainer_type: 'verl'
+  save_interval: 32
+  grad_clip: 1.0
+  use_dynamic_bsz: true
+  max_token_len_per_gpu: 24576
+  ulysses_sequence_parallel_size: 2
+
+monitor:
+  monitor_type: tensorboard

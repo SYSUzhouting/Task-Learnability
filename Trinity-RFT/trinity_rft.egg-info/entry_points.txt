@@ -1,0 +1,5 @@
+[console_scripts]
+trinity = trinity.cli.launcher:main
+
+[vllm.general_plugins]
+vllm_patch = trinity.common.models.vllm_patch:vllm_patch
